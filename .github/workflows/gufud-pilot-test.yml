@@ -6,6 +6,8 @@ on:
       - 'development/**'
       - 'tests/pilot_schema.py'
       - 'tests/pilot_api.mjs'
+      - 'tests/pilot_import.mjs'
+      - 'app-web/gufud-pilot-import.mjs'
       - 'functions/api/gufud-pilot.js'
       - '.github/workflows/gufud-pilot-test.yml'
 permissions:
@@ -20,4 +22,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/pilot_api.mjs
+      - run: node --test tests/pilot_api.mjs tests/pilot_import.mjs
