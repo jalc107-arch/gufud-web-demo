@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const source=await readFile(new URL('../functions/api/gufud-pilot.js',import.meta.url),'utf8');
+const {onRequestGet}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const history=[{day:'2026-12-09',fe:4,fd:2,service:1,novelties:1}];
+let calls=[];
+const db={prepare(sql){return {bind(day){return {sql,day}}}},async batch(q){calls=q;return [history,[],[],[],[],history].map(results=>({results}))}};
+const env={GUFUD_PILOT_ENABLED:'true',GUFUD_PILOT_TOKEN:'fixture-only',GUFUD_PILOT_DB:db};
+const request=(day='2026-12-09',token='fixture-only',e=env)=>onRequestGet({request:new Request('https://example.invalid/api/gufud-pilot?day='+day,{headers:{Authorization:'Bearer '+token}}),env:e});
+test('disabled by default',async()=>assert.equal((await request(undefined,undefined,{})).status,503));
+test('reject unauthorized without database access',async()=>{calls=[];assert.equal((await request(undefined,'wrong')).status,401);assert.equal(calls.length,0)});
+test('reject impossible calendar date',async()=>assert.equal((await request('2026-02-30')).status,400));
+test('return history with bounded parameterized query',async()=>{const r=await request();assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'no-store');const body=await r.json();assert.deepEqual(body.history,history);assert.equal(body.totals.fd,2);assert.match(calls[5].sql,/WHERE day<=\? ORDER BY day DESC LIMIT 30/);assert.equal(calls[5].day,'2026-12-09')});
+test('database failure returns generic error',async()=>{const r=await request(undefined,undefined,{...env,GUFUD_PILOT_DB:{prepare(){throw Error('internal')}}});assert.equal(r.status,503);assert.equal((await r.json()).error,'Base de pruebas no disponible')});
