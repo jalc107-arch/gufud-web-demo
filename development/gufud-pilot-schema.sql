@@ -13,3 +13,6 @@ CREATE TRIGGER IF NOT EXISTS pilot_event_order BEFORE INSERT ON pilot_events BEG
  SELECT CASE WHEN EXISTS(SELECT 1 FROM pilot_events WHERE service_id=NEW.service_id AND person_id=NEW.person_id AND kind='5-42') THEN RAISE(ABORT,'Servicio finalizado') END;
 END;
 CREATE VIEW IF NOT EXISTS pilot_daily_totals AS SELECT day, COUNT(*) AS fe, SUM(status='Formación') AS fd, SUM(status='Servicio') AS service, SUM(status NOT IN ('Formación','Servicio')) AS novelties FROM pilot_daily GROUP BY day;
+
+-- Separate immutable import snapshots; never overwrite a daily part silently.
+CREATE TABLE IF NOT EXISTS pilot_import_snapshots(day TEXT PRIMARY KEY NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload) AND json_type(payload)='array'));
