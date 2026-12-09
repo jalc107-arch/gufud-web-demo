@@ -8,6 +8,8 @@ on:
       - 'tests/pilot_api.mjs'
       - 'tests/pilot_import.mjs'
       - 'tests/pilot_history.mjs'
+      - 'tests/pilot_snapshot.mjs'
+      - 'functions/pilot-snapshot.mjs'
       - 'app-web/gufud-pilot-history.mjs'
       - 'tests/excel.browser.mjs'
       - 'app-web/gufud-excel.js'
@@ -31,3 +33,5 @@ jobs:
 
       - run: npm install --no-save --ignore-scripts @xmldom/xmldom@0.9.8
       - run: node tests/excel.browser.mjs
+
+      - run: node --experimental-sqlite --test tests/pilot_snapshot.mjs
