@@ -7,6 +7,9 @@ on:
       - 'tests/pilot_schema.py'
       - 'tests/pilot_api.mjs'
       - 'tests/pilot_import.mjs'
+      - 'tests/excel.browser.mjs'
+      - 'app-web/gufud-excel.js'
+      - 'app-web/gufud-integral-piloto.html'
       - 'app-web/gufud-pilot-import.mjs'
       - 'functions/api/gufud-pilot.js'
       - '.github/workflows/gufud-pilot-test.yml'
@@ -15,7 +18,7 @@ permissions:
 jobs:
   schema:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - run: python3 tests/pilot_schema.py
@@ -23,3 +26,6 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/pilot_api.mjs tests/pilot_import.mjs
+
+      - run: npm install --no-save --ignore-scripts @xmldom/xmldom@0.9.8
+      - run: node tests/excel.browser.mjs
