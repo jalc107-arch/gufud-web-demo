@@ -61,3 +61,13 @@ assert(occurrence!==-1,"Debe poder localizar el primer registro ficticio");
 bytes.set(new TextEncoder().encode("Funcionario de prueba 999"),occurrence);
 await assert.rejects(()=>m.read(file(new Blob([bytes]))),/Solo se permite el nombre sintético/);
 console.log("PASS: .xlsx generado en navegador, lectura ZIP/XML, 20 fichas ficticias, 17 disponibles, 3 novedades, seis puntos, medios, .xlsm, fechas y rechazos.");
+
+const {validatePilotRows}=await import('../app-web/gufud-pilot-import.mjs');
+const pilot=m.template('2026-12-09',true);
+const parsed=await m.read(file(pilot),true);
+assert.deepEqual(validatePilotRows(parsed.day,parsed.part.people).totals,{fe:20,fd:10,service:7,novelties:3});
+await assert.rejects(()=>m.read(file(workbook),true),/no admitidos/);
+await assert.rejects(()=>m.read(file(pilot)),/no admitidos/);
+const compressedPilot=await m.read(file(compressXlsx(await pilot.arrayBuffer())),true);
+assert.deepEqual(compressedPilot.part,parsed.part);
+console.log('PASS: pilot Excel round trip, explicit statuses, compressed workbook and legacy separation');
