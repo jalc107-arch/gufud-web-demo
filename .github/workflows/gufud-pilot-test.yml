@@ -6,6 +6,8 @@ on:
       - 'development/**'
       - 'tests/pilot_schema.py'
       - 'tests/pilot_api.mjs'
+      - 'tests/pilot_write_api.mjs'
+      - 'functions/api/gufud-pilot-import.js'
       - 'tests/pilot_import.mjs'
       - 'tests/pilot_history.mjs'
       - 'tests/pilot_snapshot.mjs'
@@ -35,3 +37,5 @@ jobs:
       - run: node tests/excel.browser.mjs
 
       - run: node --experimental-sqlite --test tests/pilot_snapshot.mjs
+
+      - run: node --experimental-default-type=module --test tests/pilot_write_api.mjs
