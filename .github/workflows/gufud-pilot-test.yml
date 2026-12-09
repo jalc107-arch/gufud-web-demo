@@ -1,0 +1,17 @@
+name: GUFUD isolated pilot tests
+on:
+  push:
+    branches: [dev/gufud-integral-20261209]
+    paths:
+      - 'development/**'
+      - 'tests/pilot_schema.py'
+      - '.github/workflows/gufud-pilot-test.yml'
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/pilot_schema.py
