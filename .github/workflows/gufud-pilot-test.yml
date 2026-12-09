@@ -5,6 +5,8 @@ on:
     paths:
       - 'development/**'
       - 'tests/pilot_schema.py'
+      - 'tests/pilot_api.mjs'
+      - 'functions/api/gufud-pilot.js'
       - '.github/workflows/gufud-pilot-test.yml'
 permissions:
   contents: read
@@ -15,3 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tests/pilot_schema.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/pilot_api.mjs
