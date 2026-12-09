@@ -121,7 +121,7 @@
     if(Number.isNaN(d.getTime())||d.toISOString().slice(0,10)!==v)fail("Fecha de servicio inválida.");
     return v;
   }
-  async function read(file){
+  async function read(file,pilot=false){
     const wb=await workbook(file);
     const config=await wb.sheet("CONFIG");
     const opts=new Map(config.slice(1).map(r=>[str(r.A),str(r.B)]));
@@ -136,7 +136,7 @@
       const id=str(r.A),rank=str(r.B).toUpperCase(),name=str(r.C),point=str(r.D),status=str(r.E);
       if(!/^P\d{3}$/.test(id)||seen.has(id))fail("Los ID ficticios deben ser P001, P002… sin repetirse.");
       if(name!=="Funcionario de prueba "+id.slice(1))fail("Solo se permite el nombre sintético correspondiente al ID "+id+".");
-      if(!GRADES.includes(rank)||!POINTS.includes(point)||!STATES.includes(status))fail("Grado, punto o novedad no admitidos para "+id+".");
+      if(!GRADES.includes(rank)||!POINTS.includes(point)||!(pilot?['Formación','Servicio','Franquicia','Vacaciones','Permiso','Incapacidad','Comisión','Otra novedad']:STATES).includes(status))fail("Grado, punto o novedad no admitidos para "+id+".");
       if(status==="Disponible"&&!point)fail("Al funcionario disponible "+id+" le falta punto de prueba.");
       people.push({id,rank,name,point:status==="Disponible"?point:"",status});seen.add(id);
     }
@@ -184,7 +184,7 @@
     u32(ev,0,0x06054b50);u16(ev,8,central.length);u16(ev,10,central.length);u32(ev,12,directorySize);u32(ev,16,offset);
     return new Blob([...output,...central,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   }
-  function template(day){
+  function template(day,pilot=false){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(day))fail("Fecha de plantilla incorrecta.");
     const cell=(col,row,value)=>{
       const r=col+row;
@@ -196,7 +196,7 @@
     for(let i=1;i<=20;i++){
       let point=i<=17?POINTS[(i-1)%6]:"";
       if(i===1)point="Punto Bravo"; // Demonstrate a difference from the default seed.
-      people.push(["P"+String(i).padStart(3,"0"),ranks[i-1],"Funcionario de prueba "+String(i).padStart(3,"0"),point,i<=17?"Disponible":["PERMISO","VACACIONES","CITA MÉDICA"][i-18]]);
+      people.push(["P"+String(i).padStart(3,"0"),ranks[i-1],"Funcionario de prueba "+String(i).padStart(3,"0"),point,pilot?(i<=10?"Formación":i<=17?"Servicio":["Permiso","Vacaciones","Incapacidad"][i-18]):i<=17?"Disponible":["PERMISO","VACACIONES","CITA MÉDICA"][i-18]]);
     }
     const work='<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+["GUFUD_DEMO","MEDIOS_DEMO","CONFIG"].map((n,i)=>'<sheet name="'+n+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>';
     const rels='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+[1,2,3].map(i=>'<Relationship Id="rId'+i+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+i+'.xml"/>').join('')+'</Relationships>';
@@ -209,8 +209,8 @@
       ["xl/worksheets/sheet3.xml",sheet([["CAMPO","VALOR"],["FECHA_SERVICIO",day],["TIPO","SOLO_FICTICIO"]])]
     ]);
   }
-  function downloadTemplate(day){
-    const url=URL.createObjectURL(template(day));
+  function downloadTemplate(day,pilot=false){
+    const url=URL.createObjectURL(template(day,pilot));
     const a=document.createElement("a");a.href=url;a.download="GUFUD_DEMO_"+day+".xlsx";a.style.display="none";
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),3000);
