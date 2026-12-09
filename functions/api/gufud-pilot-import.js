@@ -18,3 +18,12 @@ export async function onRequestPost({request,env}){
  try{const result=await saveSnapshot(env.GUFUD_PILOT_DB,part);return reply({mode:'synthetic-pilot',result,day:part.day},result==='conflict'?409:result==='created'?201:200);}
  catch{return reply({error:'Base de pruebas no disponible'},503);}
 }
+
+export async function onRequestGet({request,env}){
+ const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+ if(env.GUFUD_PILOT_ENABLED!=='true'||!env.GUFUD_PILOT_DB||!env.GUFUD_PILOT_TOKEN)return reply({error:'Piloto deshabilitado'},503);
+ const enc=new TextEncoder();const [a,b]=await Promise.all([crypto.subtle.digest('SHA-256',enc.encode(request.headers.get('Authorization')||'')),crypto.subtle.digest('SHA-256',enc.encode('Bearer '+env.GUFUD_PILOT_TOKEN))]);let diff=0;for(let i=0;i<32;i++)diff|=new Uint8Array(a)[i]^new Uint8Array(b)[i];if(diff)return reply({error:'No autorizado'},401);
+ const day=new URL(request.url).searchParams.get('day');
+ if(!day||!/^20\d{2}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day)return reply({error:'Fecha inválida'},400);
+ try{const row=await env.GUFUD_PILOT_DB.prepare('SELECT payload FROM pilot_import_snapshots WHERE day=?').bind(day).first();if(!row)return reply({error:'Parte no encontrado'},404);return reply({mode:'synthetic-pilot',...validatePilotRows(day,JSON.parse(row.payload))});}catch{return reply({error:'Base de pruebas no disponible'},503);}
+}
