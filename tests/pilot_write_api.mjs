@@ -6,3 +6,13 @@ const req=(body=part,token='fixture-write',type='application/json')=>new Request
 test('disabled and wrong token never write',async()=>{const f=fixture();assert.equal((await onRequestPost({request:req(),env:{...f.env,GUFUD_PILOT_WRITE_ENABLED:'false'}})).status,503);assert.equal((await onRequestPost({request:req(part,'fixture-read'),env:f.env})).status,401);assert.equal(f.calls(),0)});
 test('invalid input and oversized body never write',async()=>{const f=fixture();for(const [request,status] of [[req(part,'fixture-write','text/plain'),415],[req({...part,day:'2026-02-30'}),400],[req({...part,people:[{...part.people[0],name:'invalid'}]}),400],[req({padding:'x'.repeat(33000)}),413]])assert.equal((await onRequestPost({request,env:f.env})).status,status);assert.equal(f.calls(),0)});
 test('create, repeat and conflict',async()=>{const f=fixture();for(const [body,status,result] of [[part,201,'created'],[part,200,'unchanged'],[{...part,people:[{...part.people[0],status:'Servicio'}]},409,'conflict']]){const r=await onRequestPost({request:req(body),env:f.env});assert.equal(r.status,status);assert.equal((await r.json()).result,result);assert.equal(r.headers.get('Cache-Control'),'no-store')}});
+
+import {onRequest as unitRequest} from '../functions/api/gufud-pilot-unit-part.js';
+test('unit API denies cross-unit and read-only credentials before database access',async()=>{
+ const read='r'.repeat(32),write='w'.repeat(32),other='s'.repeat(32);
+ let calls=0;
+ const env={GUFUD_PILOT_ENABLED:'true',GUFUD_PILOT_WRITE_ENABLED:'true',GUFUD_PILOT_UNIT_KEYS:JSON.stringify({gufud:{read,write},esval:{read:other}}),GUFUD_PILOT_DB:{prepare(){calls++;throw Error('Unexpected DB access')}}};
+ const request=(unit,token,method='GET',day='2026-12-09')=>new Request('https://example.invalid/api/gufud-pilot-unit-part?unit='+unit+'&day='+day,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(method==='POST'?{body:JSON.stringify(part)}:{})});
+ for(const [req,status] of [[request('esval',read),401],[request('gufud',read,'POST'),401],[request('gufud',write),401],[request('esval',other,'POST'),401],[request('gufud',read,'GET','2026-02-30'),400]])assert.equal((await unitRequest({request:req,env})).status,status);
+ assert.equal(calls,0);
+});
