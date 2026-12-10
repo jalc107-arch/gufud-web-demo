@@ -16,3 +16,16 @@ jobs:
           test -n "$CF_TOKEN" || { echo 'Secret missing'; exit 1; }
           curl --silent --show-error --fail --max-time 20 -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -e '.success == true and .result.status == "active"' >/dev/null
           echo 'Cloudflare token verified'
+          accounts=$(curl --silent --show-error --fail --max-time 20 -H "Authorization: Bearer $CF_TOKEN" 'https://api.cloudflare.com/client/v4/accounts?per_page=50')
+          found=0
+          while IFS= read -r account; do
+            project=$(curl --silent --show-error --max-time 20 -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$account/pages/projects/gufud-web-demo")
+            if ! jq -e '.success == true and .result.name == "gufud-web-demo"' <<< "$project" >/dev/null; then continue; fi
+            found=1
+            echo 'Pages project readable'
+            jq -r '"Production branch is main: "+((.result.production_branch=="main")|tostring), "Preview pilot binding present: "+((.result.deployment_configs.preview.d1_databases.GUFUD_PILOT_DB != null)|tostring)' <<< "$project"
+            db=$(curl --silent --show-error --fail --max-time 20 -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$account/d1/database?name=gufud-pilot-db")
+            jq -e '.success == true and ([.result[] | select(.name=="gufud-pilot-db")]|length)==1' <<< "$db" >/dev/null
+            echo 'Isolated D1 database found'
+          done < <(jq -r '.result[].id' <<< "$accounts")
+          test "$found" = 1
