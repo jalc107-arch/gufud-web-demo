@@ -6,6 +6,8 @@ on:
       - 'development/**'
       - 'tests/pilot_schema.py'
       - 'tests/pilot_units.py'
+      - 'tests/pilot_j1.mjs'
+      - 'functions/api/gufud-pilot-unit-part.js'
       - 'tests/pilot_api.mjs'
       - 'tests/pilot_write_api.mjs'
       - 'functions/api/gufud-pilot-import.js'
@@ -33,7 +35,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/pilot_api.mjs tests/pilot_import.mjs tests/pilot_history.mjs
+      - run: node --test tests/pilot_api.mjs tests/pilot_import.mjs tests/pilot_history.mjs tests/pilot_j1.mjs
 
       - run: npm install --no-save --ignore-scripts @xmldom/xmldom@0.9.8
       - run: node tests/excel.browser.mjs
