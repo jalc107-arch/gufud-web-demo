@@ -13,6 +13,10 @@ export function createPilotHistory(){
  }
  days.set(day,part);return previous?'replaced':'created';
  },
+ get(day){
+ const part=days.get(day);
+ return part?{day:part.day,people:part.people.map(p=>({...p})),totals:{...part.totals}}:null;
+ },
  list(){return [...days.values()].sort((a,b)=>b.day.localeCompare(a.day)).map(p=>({day:p.day,...p.totals}));}
  };
 }
