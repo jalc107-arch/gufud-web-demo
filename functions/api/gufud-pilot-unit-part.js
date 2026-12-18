@@ -5,6 +5,17 @@ async function authorize(request,env,unit,write){
  if(env.GUFUD_PILOT_ENABLED!=='true'||!env.GUFUD_PILOT_DB)return 503;
  if(write&&env.GUFUD_PILOT_WRITE_ENABLED!=='true')return 503;
  let keys;try{keys=JSON.parse(env.GUFUD_PILOT_UNIT_KEYS||'{}')}catch{return 503}
+ // Fail closed on malformed configuration or reused credentials (including across roles).
+ if(!keys||typeof keys!=='object'||Array.isArray(keys))return 503;
+ const seen=new Set();
+ for(const [id,entry] of Object.entries(keys)){
+  if(!/^(gufud|esval|demo-[a-z0-9-]{1,26})$/.test(id)||!entry||typeof entry!=='object'||Array.isArray(entry))return 503;
+  if(!Object.hasOwn(entry,'read'))return 503;
+  for(const [role,key] of Object.entries(entry)){
+   if(!['read','write'].includes(role)||typeof key!=='string'||key.length<32||seen.has(key))return 503;
+   seen.add(key);
+  }
+ }
  const entry=Object.hasOwn(keys,unit)?keys[unit]:null;
  const token=entry?.[write?'write':'read'];
  if(typeof token!=='string'||token.length<32)return 401;
