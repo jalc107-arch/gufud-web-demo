@@ -36,3 +36,19 @@ test('unit API stores independent daily parts, reads them and rejects overwrites
  active.delete('esval');assert.equal((await call('esval')).status,404);
  assert.equal(rows.size,2);
 });
+
+test('unit API fails closed on malformed or reused credential configuration',async()=>{
+ const read='r'.repeat(32),write='w'.repeat(32);
+ let calls=0;
+ const env={GUFUD_PILOT_ENABLED:'true',GUFUD_PILOT_WRITE_ENABLED:'true',GUFUD_PILOT_DB:{prepare(){calls++;throw Error('Unexpected DB access')}}};
+ const configs=['null','[]','{',JSON.stringify({gufud:null}),JSON.stringify({gufud:{write}}),JSON.stringify({gufud:{read,write:read}}),JSON.stringify({gufud:{read,write},esval:{read:write}}),JSON.stringify({gufud:{read:'short'}}),JSON.stringify({gufud:{read,admin:write}}),JSON.stringify({gufud:{read},invalid:{read:write}})];
+ for(const config of configs){
+  for(const method of ['GET','POST']){
+   const request=new Request('https://example.invalid/api/gufud-pilot-unit-part?unit=gufud&day=2026-12-09',{method,headers:{Authorization:'Bearer '+read,'Content-Type':'application/json'},...(method==='POST'?{body:JSON.stringify(part)}:{})});
+   const response=await unitRequest({request,env:{...env,GUFUD_PILOT_UNIT_KEYS:config}});
+   assert.equal(response.status,503,config);
+   assert.equal(response.headers.get('Cache-Control'),'no-store');
+  }
+ }
+ assert.equal(calls,0);
+});
